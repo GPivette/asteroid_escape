@@ -1,0 +1,22 @@
+"""Game configuration constants."""
+
+# Screen dimensions
+SCREEN_WIDTH = 900
+SCREEN_HEIGHT = 700
+GRID_SIZE = 3
+CELL_SIZE = 150
+GRID_OFFSET_X = 150 #(SCREEN_WIDTH - (GRID_SIZE * CELL_SIZE)) // 2
+GRID_OFFSET_Y = 150 #100
+
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GRAY = (128, 128, 128)
+LIGHT_GRAY = (200, 200, 200)
+BLUE = (0, 100, 200)
+GREEN = (0, 200, 100)
+
+# Game settings
+FPS = 60
+FONT_SIZE = 36
+TITLE_FONT_SIZE = 48
