@@ -39,6 +39,7 @@ class Grid:
             tiles.append(Tile(
                 collision_coordinates=tile_parameters.get('collision_coordinates'),
                 grid_coordinates=self.start_grid.get(json_filename.replace('.json', '')),
+                asteroids=tile_parameters.get('asteroids'),
                 is_starship=tile_parameters.get('is_starship')
             ))
 
@@ -64,14 +65,26 @@ class Grid:
                 neighbors.append((new_row, new_col))
         
         return neighbors
-    
-    def can_move_tile(self, row: int, col: int) -> bool:
+
+
+    def get_empty_neighbor(self, row: int, col: int) -> Optional[Tuple[int, int]]:
         """Check if a tile can move (i.e., has an empty neighbor)."""
         if self.is_empty(row, col):
-            return False
-        
+            return None
+
         neighbors = self.get_neighbors(row, col)
-        return any(self.is_empty(nr, nc) for nr, nc in neighbors)
+        return next((neighbor for neighbor in neighbors if self.is_empty(neighbor[0], neighbor[1])), None)
+
+
+    def can_move_tile(self, row: int, col: int) -> bool:
+        """Check if a tile can move (i.e., has an empty neighbor)."""
+        empty_neighbor = self.get_empty_neighbor(row, col)
+        if not empty_neighbor:
+            return False
+
+        # TODO: check if tile can move to empty_neighbor
+
+        return True
     
     def move_tile(self, row: int, col: int) -> bool:
         """Move a tile to an adjacent empty space if possible."""

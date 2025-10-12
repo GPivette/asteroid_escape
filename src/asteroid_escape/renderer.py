@@ -4,6 +4,8 @@ import pygame
 from typing import Tuple
 from grid import Grid
 from config import *
+import random
+import math
 
 
 class Renderer:
@@ -27,54 +29,93 @@ class Renderer:
     def draw_grid(self, grid: Grid):
         """Draw the 3x3 grid with tiles."""
         cell_rects = []
-        asteroids_rects = []
+        asteroids = []
+        spaceship_coordinates = {}
 
         for row in range(grid.size):
             for col in range(grid.size):
-                cell_rect, asteroid_rects = self.get_cell_rects(grid, row, col)
+                cell_rect, asteroid, spaceship = self.get_cell_drawings(grid, row, col)
                 cell_rects.append(cell_rect)
-                asteroids_rects.append(asteroid_rects)
+                asteroids.append(asteroid)
+                if spaceship:
+                    spaceship_coordinates = spaceship
 
-        asteroids_rects = [x for xs in asteroids_rects for x in xs]
+        asteroids = [x for xs in asteroids for x in xs]
 
         for cell_rect in cell_rects:
             pygame.draw.rect(self.screen, cell_rect[0], cell_rect[1])
+            pygame.draw.rect(self.screen, BORDER_COLOR, (cell_rect[1].x, cell_rect[1].y, cell_rect[1].width, cell_rect[1].height), 3)
 
-        for asteroid_rect in asteroids_rects:
-            pygame.draw.rect(self.screen, asteroid_rect[0], asteroid_rect[1])
+        for asteroid in asteroids:
+            self.draw_asteroid(
+                self.screen,
+                asteroid.get('x'),
+                asteroid.get('y'),
+                asteroid.get('size'),
+                5,
+                0 if asteroid.get('color') == "light" else 100
+            )
+
+        self.draw_spaceship(self.screen, spaceship_coordinates.get('x'), spaceship_coordinates.get('y'))
+
+    def draw_spaceship(self, surface, x, y):
+        """Draw the spaceship on the screen"""
+        spaceship = pygame.image.load('../../assets/images/spaceship.png').convert_alpha()
+        spaceship = pygame.transform.scale_by(spaceship,CELL_SIZE/233)
+
+        surface.blit(spaceship, (x-((spaceship.get_width()-CELL_SIZE)/2), y))
+
+
+    def draw_crater(self, surface, x, y, radius, color):
+        """Draw a crater on an asteroid"""
+        pygame.draw.circle(surface, color, (int(x), int(y)), radius)
+        # Add highlight for depth
+        highlight = tuple(min(c + 30, 255) for c in color)
+        pygame.draw.circle(surface, highlight, (int(x - radius // 3), int(y - radius // 3)), radius // 3)
+
+    def draw_asteroid(self, surface, x, y, size, num_craters, darkness=0):
+        """Draw an asteroid with craters"""
+        base_color = (180 - darkness, 180 - darkness, 180 - darkness)
+        crater_color = (120 - darkness, 120 - darkness, 120 - darkness)
+
+        # Draw main asteroid body
+        pygame.draw.circle(surface, base_color, (int(x), int(y)), size)
+
+        # Draw craters
+        for _ in range(num_craters):
+            angle = random.uniform(0, 2 * math.pi)
+            distance = random.uniform(0, size * 0.6)
+            crater_x = x + distance * math.cos(angle)
+            crater_y = y + distance * math.sin(angle)
+            crater_size = random.randint(size // 8, size // 4)
+            #self.draw_crater(surface, crater_x, crater_y, crater_size, crater_color)
     
-    def get_cell_rects(self, grid: Grid, row: int, col: int):
+    def get_cell_drawings(self, grid: Grid, row: int, col: int):
         """Draw a single cell in the grid."""
         x = GRID_OFFSET_X + col * CELL_SIZE
         y = GRID_OFFSET_Y + row * CELL_SIZE
-        
+
         # Create cell rectangle
         cell_rect = pygame.Rect(x, y, CELL_SIZE, CELL_SIZE)
 
         tile = grid.get_tile(row, col)
-        
+
         if not tile:  # Empty space
-            return [LIGHT_GRAY, cell_rect], []
+            return [LIGHT_GRAY, cell_rect], [], None
+        elif tile.is_starship:
+            return [BLUE, cell_rect], [], {'x': x, 'y': y}
         else:
             asteroid_rects = []
-            for asteroid in tile.collision_coordinates:
-                asteroid_x = asteroid[0] if asteroid[0] < 0 else asteroid[0] - 1
-                asteroid_y = asteroid[1] if asteroid[1] < 0 else asteroid[1] - 1
+            for asteroid in tile.asteroids:
 
-                collision_rect = pygame.Rect(
-                    cell_rect.center[0] + int(asteroid_x/2 * CELL_SIZE),
-                    cell_rect.center[1] + int(asteroid_y/2 * CELL_SIZE),
-                    CELL_SIZE / 2,
-                    CELL_SIZE / 2
-                )
-                asteroid_rects.append([BLACK, collision_rect])
+                asteroid_rects.append({
+                    "x": cell_rect.topleft[0] + int(asteroid.get('x') * CELL_SIZE),
+                    "y": cell_rect.topleft[1] + int(asteroid.get('y') * CELL_SIZE),
+                    "size": int(CELL_SIZE * asteroid.get('size')),
+                    "color": asteroid.get('color')
+                })
 
-            return [BLUE, cell_rect], asteroid_rects
-
-            # Draw number on tile
-            text = self.font.render(str(tile.is_starship), True, WHITE)
-            text_rect = text.get_rect(center=cell_rect.center)
-            self.screen.blit(text, text_rect)
+            return [BLUE, cell_rect], asteroid_rects, None
 
     def draw_win_message(self):
         """Draw win message when puzzle is solved."""

@@ -1,5 +1,13 @@
 {
   "collision_coordinates": [[1,1]],
   "star_coordinates": [[-1,-1]],
+  "asteroids": [
+    {
+      "x": 0.7,
+      "y": 0.7,
+      "size": 0.23,
+      "color": "dark"
+    }
+  ],
   "is_starship": false
 }
